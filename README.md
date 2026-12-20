@@ -1,6 +1,59 @@
-# 💳 Secure Offline UPI – Peer-to-Peer Offline Payment System
+# Relay · Offline UPI mesh simulator
 
-A secure, Bluetooth-based peer-to-peer offline payment system designed to enable digital transactions without an active internet connection while addressing critical challenges such as double spending, replay attacks, duplicate transactions, and transaction synchronization.
+**[Open the live demo](https://prachi-sharnagat.github.io/Ofline-UPI/)** · [Run the MERN app locally](mesh/README.md) · [Explore the source](mesh/)
+
+What happens when Asha tries to pay Kabir ₹500 without a signal? In Relay, nearby phones pass an encrypted payment to two devices with internet access. Both upload it, but only one transfer appears in the ledger.
+
+[![Relay dashboard showing a ₹500 payment from Asha to Kabir after two rounds, with one copy on each phone and bridge](docs/relay-dashboard.png)](https://prachi-sharnagat.github.io/Ofline-UPI/)
+
+## Try the payment flow
+
+1. Keep **Asha → Kabir** and **₹500** selected. Enter demo PIN **1234** and choose **Encrypt & queue**. The balances stay unchanged.
+2. Click **Run gossip round** twice. The first round reaches Kabir and Meera. The second reaches both bridges, as shown above.
+3. Click **Upload via bridges**. Asha and Kabir now have **₹2,000 each**. The ledger shows one settled payment and the duplicate counter increases by one.
+4. To see how tampering is handled, queue another payment and select **Alter a copy**. The simulator rejects the modified copy and keeps the original queued.
+
+```mermaid
+flowchart TD
+    A["Asha queues ₹500"] --> B["Encrypt and assign a unique nonce"]
+    B --> C["Kabir's phone"]
+    B --> D["Meera's phone"]
+    C --> E["Bridge A"]
+    D --> F["Bridge B"]
+    E --> G{"Already processed?"}
+    F --> G
+    G -->|Yes| H["Count duplicate and skip"]
+    G -->|No| I{"Authentic, fresh and funded?"}
+    I -->|Yes| J["Debit Asha, credit Kabir and record settlement"]
+    I -->|No| K["Reject without moving funds"]
+```
+
+## How to run Relay
+
+| Version | Where the simulation runs | What persists |
+| --- | --- | --- |
+| [GitHub Pages](https://prachi-sharnagat.github.io/Ofline-UPI/) | React and Web Crypto in your browser | Each tab starts fresh. Reloading clears its data. |
+| [Local MERN app](mesh/) | React, Express, Node.js and MongoDB | Balances, queued packets and receipts survive restarts. |
+
+For the local version, install Node.js 22.12 or newer, then run these commands from the repository root.
+
+```sh
+cd mesh
+npm ci
+npm start
+```
+
+Open [localhost on port 3080](http://127.0.0.1:3080/). The first start downloads MongoDB unless you supply `MONGODB_URI`. See the [setup guide](mesh/README.md) for storage and API details.
+
+Both versions simulate Bluetooth links and use fictional balances. No bank or UPI account is connected. Use only the demo PIN.
+
+The [Pages workflow](.github/workflows/pages.yml) builds and publishes the browser version when changes to `mesh/` reach `main`.
+
+## Original project architecture
+
+The following notes describe the earlier prototype in the other folders. The Relay demo above is self-contained in `mesh/`.
+
+The original design explores Bluetooth payments, double spending, replay protection and synchronization.
 
 ---
 
